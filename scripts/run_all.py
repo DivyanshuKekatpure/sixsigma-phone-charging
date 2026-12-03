@@ -9,6 +9,9 @@ from scripts import analysis
 analysis.main()
 from scripts import reports  # imported after analysis so it reads fresh tables
 reports.main()
+from scripts import diagrams, paper  # the final paper: diagrams first, then the text that cites them
+diagrams.main()
+paper.main()
 
 result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.discover("tests", top_level_dir="."))
 sys.exit(0 if result.wasSuccessful() else 1)
