@@ -86,7 +86,7 @@ section.pane[hidden]{display:none}
 .seg{display:inline-flex;gap:6px;flex-wrap:wrap}
 .controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin:0 0 12px}
 .controls label{display:flex;flex-direction:column;font-size:.72rem;color:var(--muted);gap:4px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
-.controls select{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.92rem;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:500}
+.controls input[type=number],.controls select{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.92rem;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:500}
 .controls input[type=range]{accent-color:var(--accent);width:170px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.82rem;margin:2px 0 6px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -193,6 +193,23 @@ footer{margin-top:20px;color:var(--muted);font-size:.8rem}
     <div class="head"><h2>Six Sigma DMAIC</h2></div>
     <div class="grid" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px" id="dmaic"></div>
   </div>
+  <div class="block">
+    <div class="head"><h2>Hypotheses</h2><p class="mut">Set from battery chemistry before the analysis. Tested in Results, answered in Discussion.</p></div>
+    <div class="grid3">
+      <div class="card"><div class="eyebrow">H1 · Charge limit</div><p style="margin-top:6px">A 90% cap extends life at <b>every</b> charge rate and temperature, because it skips the high-voltage end of each charge.</p></div>
+      <div class="card"><div class="eyebrow">H2 · Charge rate</div><p style="margin-top:6px">Faster charging shortens life, and <b>more so in the cold</b>, where lithium plating is worst.</p></div>
+      <div class="card"><div class="eyebrow">H3 · Temperature</div><p style="margin-top:6px">Life is longest near <b>25°C</b> and shorter in both cold and heat.</p></div>
+    </div>
+  </div>
+  <div class="block">
+    <div class="head"><h2>How we got from data to answers</h2></div>
+    <ol class="mut" style="margin:0;padding-left:1.2rem;line-height:1.7">
+      <li><b>Measure:</b> for each of the 72 cells, find the cycle where capacity first falls below 80% (straight line between check-ups). Cells that never got there count as lower bounds.</li>
+      <li><b>Model:</b> take the log of life and fit a 3-way ANOVA (rate × limit × temperature). Logs turn effects into ratios and even out the spread.</li>
+      <li><b>Estimate:</b> convert each effect back to a life ratio with a 95% confidence interval; Holm-adjust p-values across the 12 conditions.</li>
+      <li><b>Translate:</b> turn lives into dollars with the cost formula below, carrying the confidence interval through.</li>
+    </ol>
+  </div>
   <div class="block grid3">
     <div class="card"><div class="eyebrow">Model</div><p style="margin-top:6px"><b>ANOVA on log life</b>, all interactions, 48 residual df</p></div>
     <div class="card"><div class="eyebrow">Effects</div><p style="margin-top:6px"><b>Life ratios</b> with 95% t-intervals, Holm-adjusted p-values</p></div>
@@ -288,23 +305,65 @@ footer{margin-top:20px;color:var(--muted);font-size:.8rem}
 <!-- DISCUSSION -->
 <section class="pane" id="p-discussion" hidden>
   <div class="block">
-    <div class="head"><h2>What to do</h2></div>
+    <div class="head"><h2>The answer</h2><p class="mut">Yes: a 90% cap more than doubles battery life, and it matters most when charging is fast or the phone is cold. All three hypotheses hold.</p></div>
+    <div class="grid3">
+      <div class="card"><div class="eyebrow">H1 · Supported</div><h3 style="margin-top:6px">The cap helps everywhere</h3>
+        <p class="mut" style="margin-top:6px"><b>2.21×</b> more cycles (95% CI 2.04 to 2.38). Longer life in all 12 rate × temperature pairs, every one p &lt; 0.01 after Holm correction.</p></div>
+      <div class="card"><div class="eyebrow">H2 · Supported</div><h3 style="margin-top:6px">Fast charging hurts, worst in the cold</h3>
+        <p class="mut" style="margin-top:6px">Fast vs slow: <b>0.26×</b> the life overall (0.24 to 0.29). At 0°C <b>0.13×</b> (0.11 to 0.15); at 40°C only 0.69× (0.58 to 0.84).</p></div>
+      <div class="card"><div class="eyebrow">H3 · Supported</div><h3 style="margin-top:6px">Room temperature is best</h3>
+        <p class="mut" style="margin-top:6px">Life peaks at 25°C. At 0°C it is <b>0.14×</b> (0.13 to 0.16) and at 40°C 0.85× (0.77 to 0.95). Temperature explains 52% of the variation.</p></div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="head"><h2>Who should do what</h2></div>
     <div class="grid3" id="recs"></div>
   </div>
+
   <div class="block">
-    <div class="head"><h2>Limits</h2></div>
-    <div class="chips">
-      <span class="chip">Cylindrical lab cells, not phone pouch cells</span><span class="chip">Fast lab cycling</span>
-      <span class="chip">Storage aging (~9% a year) not in the cost</span><span class="chip">3 repeats share one bath</span><span class="chip">Check-ups charge to 100%</span>
+    <div class="head"><h2>What it is worth</h2><p class="mut">Savings from turning the cap on, at 25°C with a $99 battery. Cycling wear only.</p></div>
+    <div class="card">
+      <div class="controls">
+        <label>Phones<input id="fN" type="number" min="1" step="1" value="1000" style="width:110px"></label>
+        <label>Charge rate<select id="fRate"><option value="1">Slow (1/3C)</option><option value="3">Medium (1C)</option><option value="5" selected>Fast (5/3C)</option></select></label>
+        <label>Full cycles per day<select id="fU"><option value="0.5">0.5 (light use)</option><option value="1" selected>1 (typical)</option><option value="1.5">1.5 (heavy use)</option></select></label>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card tile" style="background:var(--soft)"><div class="eyebrow">Saved per year</div><div class="big" id="fSave"></div><div class="mut" id="fSaveCi"></div></div>
+        <div class="card tile" style="background:var(--soft)"><div class="eyebrow">Battery replacements avoided per year</div><div class="big" id="fBat"></div><div class="mut" id="fBatCi"></div></div>
+      </div>
+      <div class="cap" id="fNote" style="margin-top:10px"></div>
     </div>
   </div>
+
   <div class="block">
-    <div class="head"><h2>Links</h2></div>
-    <div class="chips">
-      <a class="chip" href="https://github.com/DivyanshuKekatpure/sixsigma-phone-charging" target="_blank" rel="noopener">Code and figures on GitHub</a>
-      <a class="chip" href="https://doi.org/10.35097/1969" target="_blank" rel="noopener">KIT dataset</a>
-      <a class="chip" href="https://doi.org/10.1038/s41597-024-03831-x" target="_blank" rel="noopener">Data paper</a>
-    </div>
+    <div class="head"><h2>Improve and Control plan</h2><p class="mut">DMAIC's last two steps: make the change, then make sure it sticks.</p></div>
+    <div class="card scroll"><table>
+      <thead><tr><th>Step</th><th>Action</th><th>Metric</th><th>Check</th></tr></thead>
+      <tbody>
+        <tr><td><b>Improve</b></td><td>Ship the 90% cap on by default, starting with fast-charging models</td><td>Share of phones with the cap on</td><td>Monthly; follow up if opt-outs climb</td></tr>
+        <tr><td><b>Improve</b></td><td>Slow charging automatically below 10°C</td><td>Fast-charge sessions started in the cold</td><td>Monthly charging logs</td></tr>
+        <tr><td><b>Control</b></td><td>Track battery health in the field</td><td>Share of phones under 80% health at 2 years, cap on vs off</td><td>Quarterly p-chart; investigate points outside the limits</td></tr>
+        <tr><td><b>Verify</b></td><td>Repeat the test on phone pouch cells</td><td>Cap gain with 95% CI</td><td>Before quoting dollar savings to customers</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="block grid2">
+    <div class="card"><h3>Limits, and what they mean</h3><ul class="mut" style="margin:8px 0 0;padding-left:1.1rem;line-height:1.6">
+      <li><b>Lab cells, not phone cells.</b> Cylindrical NMC cells, so the exact size of the gain needs checking on phones.</li>
+      <li><b>Fast lab cycling.</b> Cells aged in months, not years. Storage alone lost about 9% a year, so real batteries wear out sooner than our years show.</li>
+      <li><b>Check-ups charged to 100%.</b> This likely <i>understates</i> the cap's benefit.</li>
+      <li><b>3 repeats share one temperature bath,</b> so a bath problem would hit all three.</li>
+    </ul></div>
+    <div class="card"><h3>Trade-off and next steps</h3><ul class="mut" style="margin:8px 0 0;padding-left:1.1rem;line-height:1.6">
+      <li><b>Cost of the cap:</b> about 10% less charge each day. Free to implement as a software setting.</li>
+      <li><b>Next:</b> test an 80% cap and real phone batteries, and add time-based aging to the cost model.</li>
+      <li><b>Links:</b>
+        <a href="https://github.com/DivyanshuKekatpure/sixsigma-phone-charging" target="_blank" rel="noopener">code and figures</a> ·
+        <a href="https://doi.org/10.35097/1969" target="_blank" rel="noopener">KIT dataset</a> ·
+        <a href="https://doi.org/10.1038/s41597-024-03831-x" target="_blank" rel="noopener">data paper</a></li>
+    </ul></div>
   </div>
 </section>
 <footer>SYSEN 5300 Six Sigma course project</footer>
@@ -505,8 +564,20 @@ function cost(){const r=+$('#cRate').value,u=+$('#cU').value,P=+$('#cP').value;$
   $('#condTable').innerHTML=h+'</tbody>';
   const s=D.store.filter(x=>x.temp==25);let t='<thead><tr><th>Stored at</th><th class="num">Capacity lost</th><th class="num">95% CI</th></tr></thead><tbody>';
   s.forEach(x=>{t+=`<tr><td>${x.storage_charge}% charge</td><td class="num">${x.mean.toFixed(1)}%</td><td class="num">${x.ci_low.toFixed(1)} to ${x.ci_high.toFixed(1)}</td></tr>`});$('#storeTable').innerHTML=t+'</tbody>';
-  $('#recs').innerHTML=[['Default to a 90% limit','Biggest win for fast chargers: 2.70×',ICON.cap,'var(--c-cap)'],['Slow down when cold','Fast charging at 0°C: 0.13× the life',ICON.temp,'var(--t0)'],['Track phone health','Share below 80%, cap on vs off',ICON.eye,'var(--t10)']]
+  $('#recs').innerHTML=[
+   ['Phone owners','Turn on the 90% limit. With fast charging at 25°C the battery lasts 2.5 years instead of 1.3, saving $38 a year (95% CI $22 to $55).',ICON.cap,'var(--c-cap)'],
+   ['Phone makers','Make the cap the default for fast charging, where it gains the most: 2.70× (95% CI 2.37 to 3.09). Slow charging when the phone is cold.',ICON.temp,'var(--t0)'],
+   ['Fleet managers','Push the limit through device management. 1,000 fast-charged phones save about $38,000 a year (95% CI $22,000 to $55,000).',ICON.usd,'var(--t10)']]
    .map(a=>`<div class="card"><div class="ibox" style="background:${a[3]}">${a[2]}</div><h3 style="margin-top:12px">${a[0]}</h3><div class="mut">${a[1]}</div></div>`).join('')})();
+
+/* fleet calculator: saving per phone at 1 cycle/day, 25°C, $99 (outputs/tables/cost_ci.csv); scales linearly with use */
+(function(){const SAV={1:[6.4278,2.0140,10.8417,true],3:[8.3409,2.3011,14.3808,false],5:[38.4390,22.0659,54.8122,false]};
+  const sig=v=>{if(v<100)return Math.round(v);const k=10**(Math.floor(Math.log10(v))-1);return Math.round(v/k)*k}, money=v=>'$'+sig(v).toLocaleString('en-US'), num=v=>v>=10?sig(v).toLocaleString('en-US'):v.toFixed(1);
+  function upd(){const n=Math.max(1,Math.round(+$('#fN').value||1)),u=+$('#fU').value,r=$('#fRate').value,[m,lo,hi,lb]=SAV[r],k=n*u,ge=lb?'≥ ':'';
+    $('#fSave').textContent=ge+money(m*k);$('#fSaveCi').textContent='95% CI '+money(lo*k)+' to '+money(hi*k);
+    $('#fBat').textContent=ge+num(m*k/99);$('#fBatCi').textContent='95% CI '+num(lo*k/99)+' to '+num(hi*k/99);
+    $('#fNote').textContent=(lb?'≥ : capped slow-charged cells never reached 80%, so the saving is a lower bound. ':'')+'Replacements avoided = saving ÷ $99.'}
+  ['#fN','#fRate','#fU'].forEach(q=>$(q).addEventListener('input',upd));upd()})();
 
 explorer();forest();interaction('#int100',100);interaction('#int90',90);fade();anova();effects();cost();route();
 </script>
