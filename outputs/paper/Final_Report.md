@@ -371,7 +371,7 @@ We recommend offering a 90% charge cap as a default, especially for owners who f
 
 ## 7. Code and Data Availability
 
-All analysis code, tables and figures, and the script that writes this paper, are in our public repository (https://github.com/DivyanshuKekatpure/battery). Running one command checks the KIT data against its checksums, rebuilds every number, table and figure in this paper from the raw check-up files, then runs automated tests. The KIT data are available at https://doi.org/10.35097/1969 under a CC BY 4.0 license.
+All analysis code, tables and figures, and the script that writes this paper, are in our public repository (https://github.com/DivyanshuKekatpure/sixsigma-phone-charging). Running one command checks the KIT data against its checksums, rebuilds every number, table and figure in this paper from the raw check-up files, then runs automated tests. The KIT data are available at https://doi.org/10.35097/1969 under a CC BY 4.0 license.
 
 ## References
 

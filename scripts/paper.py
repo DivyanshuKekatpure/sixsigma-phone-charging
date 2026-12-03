@@ -25,7 +25,7 @@ T = OUT / "tables"
 PAPER = OUT / "paper"
 TITLE = "How Fast Charging Affects Smartphone Battery Degradation"
 AUTHORS = "Daniel Distor, Jonathan Ma, Duc Bui, Divyanshu Kekatpure"
-REPO = "https://github.com/DivyanshuKekatpure/battery"
+REPO = "https://github.com/DivyanshuKekatpure/sixsigma-phone-charging"
 GOAL_CYCLES = 2000
 FONT = "Calibri"
 
