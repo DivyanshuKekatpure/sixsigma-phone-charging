@@ -102,7 +102,7 @@ class RealData(unittest.TestCase):
         self.assertEqual(len(self.used), 859)
 
     def test_storage_cells_and_no_extrapolation(self):
-        checks, loss = a.storage_aging()
+        checks, loss, _ = a.storage_aging()
         self.assertEqual(checks.cell.nunique(), 48)
         last_day = checks.groupby("cell").days.max()
         self.assertTrue((loss.cells >= 1).all() and (loss.cells <= 3).all())

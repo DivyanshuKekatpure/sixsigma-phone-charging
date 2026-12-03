@@ -59,5 +59,11 @@
     0.5,
     1.0,
     1.5
-  ]
+  ],
+  "pooled_sd_log": 0.16168825258356148,
+  "pooled_df": 48,
+  "sensitivity_pooled_sd_log": 0.14274446995564008,
+  "sensitivity_df": 42,
+  "cells_lower_bound": 9,
+  "checkup_gap_share_median": 0.18591553206926545
 }
