@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "outputs" / "tables"
 FIGS = ROOT / "outputs" / "figures"
 
-RATE = {1: "Slow (1/3C)", 3: "Medium (1C)", 5: "Fast (5/3C)"}
+RATE = {1: "Slow (~3 h)", 3: "Medium (~1 h)", 5: "Fast (~36 min)"}
 TEMP_COLORS = {"0°C": "#257de0", "10°C": "#00a888", "25°C": "#d28e05", "40°C": "#e0393a"}
 
 BASE = theme_minimal(base_size=18) + theme(
@@ -52,11 +52,11 @@ def cap_gain():
         + scale_x_log10(breaks=[1, 1.5, 2, 3, 4, 6], labels=["1×", "1.5×", "2×", "3×", "4×", "6×"])
         + scale_color_manual(values=TEMP_COLORS)
         + labs(
-            title="A 90% charge cap extended life in all 12 conditions",
-            subtitle=f"Overall {overall.ratio:.2f}× more cycles (95% CI {overall.ci_low:.2f} to {overall.ci_high:.2f}, blue line)",
-            x="Cycles to 80% with cap ÷ without (log scale, 95% CI)",
+            title="90% cap vs charging to 100%: more cycles every time",
+            subtitle=f"Each dot: how many times more cycles the 90% battery lasted than the 100% one.\nRight of the dashed 1× line = the cap helped. Overall {overall.ratio:.2f}× (95% CI {overall.ci_low:.2f} to {overall.ci_high:.2f}, blue line)",
+            x="Cycles with 90% cap ÷ cycles charging to 100% (log scale, 95% CI)",
             y="", color="Temperature",
-            caption="KIT data (Luh & Blank 2024), 72 cells. ANOVA on log life.",
+            caption="Cycles = full charges before the battery drops to 80% capacity. KIT data, 72 cells.",
         )
         + BASE
     )
@@ -81,8 +81,8 @@ def life_by_rate():
         + scale_color_manual(values=TEMP_COLORS)
         + labs(
             title="Cold plus fast charging wears batteries out fastest",
-            subtitle="Fast vs slow charging: 0.13× the life at 0°C, but 0.69× at 40°C",
-            x="Charge rate", y="Typical cycles to 80% capacity (log scale)", color="Temperature",
+            subtitle="Fast vs slow charging: 0.13× the cycles at 0°C, but 0.69× at 40°C",
+            x="Charging speed (time for a full charge)", y="Cycles until worn out (log scale)", color="Temperature",
             caption="Points: geometric mean of 3 cells. Bars: 95% CI.",
         )
         + BASE
