@@ -1,7 +1,6 @@
 # KIT dataset (download separately, see README)
-data2/
-# Local files kept outside the project (not used by the analysis)
 data/
+# Local files kept outside the project (not used by the analysis)
 papers/
 # Python / OS
 .venv/

@@ -1,6 +1,6 @@
-"""Draw the paper's non-data diagrams: project charter, Voice of the Customer tree,
-SIPOC, process map and study design. Content only restates the paper and the KIT
-design; numbers come from outputs/results.json and outputs/tables so they never drift.
+"""Draw non-data diagrams: project charter, Voice of the Customer tree,
+SIPOC, process map and study design. Content summarizes the analysis and KIT design;
+numbers come from outputs/results.json and outputs/tables so they never drift.
 
 Run after scripts.analysis:  .venv/bin/python -m scripts.diagrams
 """
@@ -152,7 +152,7 @@ def sipoc():
         if i < len(cols) - 1:
             arrow(ax, x + w + .02, 3.3, x + w + gap - .02, 3.3, color=DARK)
     steps = ["Download and\nverify data", "Select the\n72 test cells", "Read capacity\ncheck-ups", "Find cycles\nto 80%",
-             "Compare with\n95% ranges", "Calculate\nwear cost", "Report"]
+             "Compare with\n95% ranges", "Calculate\nwear cost", "Summarize"]
     sw = 15 / len(steps)
     for k, s in enumerate(steps):
         x = k * sw
@@ -185,7 +185,7 @@ def process_map(f):
     arrow(ax, 12.1, bot, 11.2, bot, "yes"); box(ax, 8.7, bot - .5, 2.5, 1.0, "Life = straight line\nbetween the checks\neither side of 80%", size=8)
     arrow(ax, 8.7, bot, 8.1, bot); box(ax, 5.6, bot - .5, 2.5, 1.0, "Typical life per condition\nand 95% range\n(pooled spread)", size=8)
     arrow(ax, 5.6, bot, 5.0, bot); box(ax, 2.5, bot - .5, 2.5, 1.0, "Compare: cap gain,\nmain effects, ANOVA,\nsensitivity check", size=8)
-    arrow(ax, 2.5, bot, 1.9, bot); box(ax, 0, bot - .5, 1.9, 1.0, "Cost to owner\nwith 95% range\n→ report", fc=DARK, color="white", weight="bold", size=8)
+    arrow(ax, 2.5, bot, 1.9, bot); box(ax, 0, bot - .5, 1.9, 1.0, "Cost to owner\nwith 95% range\n→ summary", fc=DARK, color="white", weight="bold", size=8)
     save(fig, "process_map.png")
 
 

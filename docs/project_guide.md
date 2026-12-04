@@ -1,6 +1,6 @@
 # Project guide: battery charging and degradation
 
-This guide explains the ideas behind the project and walks through it as a Six Sigma DMAIC project. The numbers live in the reports (`outputs/reports/`) and tables (`outputs/tables/`), which are generated from the data, so this guide describes rather than repeats them.
+This guide explains the ideas behind the project and walks through it as a Six Sigma DMAIC project. The numbers and tables live in (`outputs/tables/`), which are generated from the data, so this guide describes rather than repeats them.
 
 ## Key concepts
 
@@ -41,16 +41,16 @@ Two lessons follow. First, the lab cycled cells about 8 times a day, so they rea
 ### Analyze
 - **Capacity fade curves** for every cell (`outputs/figures/fade_all_conditions.png`).
 - **Battery life per cell**: when capacity crossed 80%, estimated with a straight line between the last check above 80% and the first check below it (`outputs/tables/cell_life.csv`).
-- **Interaction plot**: whether the effect of charge rate depends on temperature (`outputs/figures/interaction_rate_temp.png`). At 40°C, charge rate barely matters; in the cold, it matters a lot.
-- **Median of the 3 cells** per condition, and a direct cap-versus-no-cap comparison (`outputs/tables/cap_vs_no_cap.csv`, `outputs/figures/life_cap_vs_no_cap.png`). The final paper instead uses the **typical life** (geometric mean of the 3 cells) so it can attach a 95% confidence interval.
-- **Uncertainty** (`scripts/uncertainty.py`): the spread between the 3 repeat cells of every condition is pooled into one shared standard error (on a log scale, where the spread is about the same in every condition). From it come 95% confidence intervals for every typical life, cap gain and cost, t-test p-values, and an analysis of variance of main effects and interactions (`outputs/tables/*_ci.csv`, `outputs/tables/anova.csv`). The analysis is repeated without the 6 cells that stopped on errors before reaching 80%; no conclusion changes.
-- **Main effects chart**: the overall influence of charge rate, charge limit and temperature (`outputs/figures/main_effects.png`).
+- **Interaction plot**: whether the effect of charge rate depends on temperature (`outputs/figures/interaction_ci.png`). At 40°C, charge rate barely matters; in the cold, it matters a lot.
+- **Typical life** (the geometric mean of the 3 cells) with a 95% confidence interval for every condition (`outputs/tables/condition_life_ci.csv`, `outputs/figures/life_cap_vs_no_cap.png`). The median-based comparison remains in `outputs/tables/cap_vs_no_cap.csv` for the 70% end-of-life robustness check.
+- **Uncertainty** (`scripts/analysis.py`): the spread between the 3 repeat cells of every condition is pooled into one shared standard error (on a log scale, where the spread is about the same in every condition). From it come 95% confidence intervals for every typical life, cap gain and cost, t-test p-values, and an analysis of variance of main effects and interactions (`outputs/tables/*_ci.csv`, `outputs/tables/anova.csv`). The analysis is repeated without the 6 cells that stopped on errors before reaching 80%; no conclusion changes.
+- **Main effects chart**: the overall influence of charge rate, charge limit and temperature (`outputs/figures/main_effects_ci.png`).
 - **Fishbone diagram** of possible causes, including the ones held fixed or not tested (`outputs/figures/fishbone.png`).
 
 ### Improve
 - **Change tested:** charge to 90% instead of 100%, and charge more slowly when possible.
 - **Evidence:** the cap gives 2.2 times as many cycles on average (95% CI 2.0 to 2.4) and more cycles in all 12 rate and temperature pairs, each statistically significant. The result holds with 70% instead of 80% as the end-of-life point. The biggest gains are for fast charging.
-- **Value:** yearly battery wear cost, which is replacement price × cycles used per year ÷ battery life. This is shown for several daily-usage scenarios (`outputs/tables/cost_per_year.csv`). The main estimate uses 1C charging, where every cell's life was measured; fast charging is a second, less certain example.
+- **Value:** yearly battery wear cost, which is replacement price × cycles used per year ÷ battery life. This is shown with confidence intervals for several daily-usage scenarios (`outputs/tables/cost_ci.csv`). The main estimate uses 1C charging, where every cell's life was measured; fast charging is a second, less certain example.
 
 ### Control
 How the gain would be held in practice:
@@ -63,7 +63,7 @@ How the gain would be held in practice:
 
 | Input | Source |
 |---|---|
-| Capacities, cycle counts, test conditions, stop reasons | KIT dataset (`data2/`) |
+| Capacities, cycle counts, test conditions, stop reasons | KIT dataset (`data/`) |
 | 3.0 Ah rated capacity, temperature-control failure date | KIT dataset readme |
 | 80% end-of-life threshold | Industry convention (a definition) |
 | $99 replacement price | External: Burkhardt (2024), 9to5Mac |
