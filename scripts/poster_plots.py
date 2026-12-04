@@ -22,15 +22,15 @@ FIGS = ROOT / "outputs" / "figures"
 RATE = {1: "Slow (1/3C)", 3: "Medium (1C)", 5: "Fast (5/3C)"}
 TEMP_COLORS = {"0°C": "#257de0", "10°C": "#00a888", "25°C": "#d28e05", "40°C": "#e0393a"}
 
-BASE = theme_minimal(base_size=15) + theme(
-    figure_size=(10, 6.2),
-    plot_title=element_text(weight="bold", size=19),
-    plot_subtitle=element_text(size=13, color="#4a5670"),
-    plot_caption=element_text(size=10.5, color="#6b7591"),
+BASE = theme_minimal(base_size=18) + theme(
+    figure_size=(11, 6.8),
+    plot_title=element_text(weight="bold", size=22),
+    plot_subtitle=element_text(size=16, color="#4a5670"),
+    plot_caption=element_text(size=13, color="#6b7591"),
     legend_position="top",
     legend_title=element_text(weight="bold"),
     panel_grid_minor=element_blank(),
-    strip_text=element_text(weight="bold", size=14),
+    strip_text=element_text(weight="bold", size=17),
 )
 
 
@@ -56,7 +56,7 @@ def cap_gain():
             subtitle=f"Overall {overall.ratio:.2f}× more cycles (95% CI {overall.ci_low:.2f} to {overall.ci_high:.2f}, blue line)",
             x="Cycles to 80% with cap ÷ without (log scale, 95% CI)",
             y="", color="Temperature",
-            caption="KIT battery aging data (Luh & Blank 2024), 72 cells. ANOVA on log life, 48 residual df.",
+            caption="KIT data (Luh & Blank 2024), 72 cells. ANOVA on log life.",
         )
         + BASE
     )
@@ -83,7 +83,7 @@ def life_by_rate():
             title="Cold plus fast charging wears batteries out fastest",
             subtitle="Fast vs slow charging: 0.13× the life at 0°C, but 0.69× at 40°C",
             x="Charge rate", y="Typical cycles to 80% capacity (log scale)", color="Temperature",
-            caption="Points: geometric mean of 3 cells per condition. Bars: 95% CI. A few lives are lower bounds (cells stopped early).",
+            caption="Points: geometric mean of 3 cells. Bars: 95% CI.",
         )
         + BASE
     )

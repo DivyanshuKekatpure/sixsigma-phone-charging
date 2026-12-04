@@ -3,7 +3,7 @@
 A Six Sigma (DMAIC) project on how charging habits affect battery life, using the KIT battery aging dataset. We compare 72 lithium-ion cells tested at 3 charge rates, 2 charge limits (90% and 100%) and 4 temperatures. Every result comes with a 95% confidence interval: we pool the spread between the 3 repeat cells of each condition into one shared standard error, and use t-tests and an analysis of variance (standard factorial-experiment arithmetic; no fitted lifetime model).
 See the [project guide](docs/project_guide.md) for more details like key concepts, why batteries wear out, and the project step by step as DMAIC.
 
-**Main finding:** charging to 90% instead of 100% gave 2.2 times as many cycles before the battery fell to 80% capacity (95% CI 2.0 to 2.4), and more cycles in all 12 rate and temperature combinations, each statistically significant. The gain was largest for fast charging. Cold plus fast charging was the most damaging condition. See [the poster]("Charge Limit Battery Study.html") for more details.
+**Main finding:** charging to 90% instead of 100% gave 2.2 times as many cycles before the battery fell to 80% capacity (95% CI 2.0 to 2.4), and more cycles in all 12 rate and temperature combinations, each statistically significant. The gain was largest for fast charging. Cold plus fast charging was the most damaging condition. See the [interactive poster app](https://divyanshukekatpure.github.io/sixsigma-phone-charging/) for every number with its confidence interval.
 
 ## Data
 

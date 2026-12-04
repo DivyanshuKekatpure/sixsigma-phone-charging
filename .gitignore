@@ -6,3 +6,6 @@ papers/
 .venv/
 __pycache__/
 .DS_Store
+
+# Office lock files
+~$*
