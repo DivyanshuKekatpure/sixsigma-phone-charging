@@ -63,7 +63,7 @@ How the gain would be held in practice:
 
 | Input | Source |
 |---|---|
-| Capacities, cycle counts, test conditions, stop reasons | KIT dataset (`data2/`) |
+| Capacities, cycle counts, test conditions, stop reasons | KIT dataset (`/`) |
 | 3.0 Ah rated capacity, temperature-control failure date | KIT dataset readme |
 | 80% end-of-life threshold | Industry convention (a definition) |
 | $99 replacement price | External: Burkhardt (2024), 9to5Mac |

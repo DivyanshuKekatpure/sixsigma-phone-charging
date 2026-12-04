@@ -1,6 +1,6 @@
 """Battery charging study: simple empirical analysis of the KIT dataset.
 
-Everything here is read from the KIT v2 result data in data2/ (Luh & Blank, 2024,
+Everything here is read from the KIT v2 result data in data/ (Luh & Blank, 2024,
 DOI 10.35097/1969). The only number that does not come from the data is the
 replacement price in PRICE_USD, which is used in the financial section.
 
@@ -21,7 +21,7 @@ import pandas as pd
 from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
-BAG = ROOT / "data2"
+BAG = ROOT / "data"
 DATA = BAG / "data" / "dataset"
 OUT = ROOT / "outputs"
 TABLES, FIGURES = OUT / "tables", OUT / "figures"

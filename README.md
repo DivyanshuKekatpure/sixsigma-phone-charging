@@ -16,10 +16,10 @@ A Six Sigma (DMAIC) project on how charging habits affect battery life, using th
 
 All analysis inputs come from the KIT dataset, version 2 result data: Luh & Blank (2024), DOI [10.35097/1969](https://doi.org/10.35097/1969), CC BY 4.0. Paper: [Scientific Data 11, 1004](https://doi.org/10.1038/s41597-024-03831-x).
 
-Download the result data package (`10.35097-1969.tar`, about 330 MB) and unpack it into `data2/`:
+Download the result data package (`10.35097-1969.tar`, about 330 MB) and unpack it into `data/`:
 
 ```bash
-mkdir data2 && tar -xf 10.35097-1969.tar -C data2 --strip-components=1
+mkdir data && tar -xf 10.35097-1969.tar -C data --strip-components=1
 ```
 
 The only values not taken from the data are:
