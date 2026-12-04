@@ -50,11 +50,11 @@ button,select,input{font:inherit;color:inherit}
 .hbar{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:10px;font-size:.9rem;color:var(--hero-mut)}
 .hbar i{display:block;height:30px;border-radius:6px;color:#fff;font-style:normal;font-weight:700;font-size:.9rem;padding-left:12px;line-height:30px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .found{list-style:none;margin:0;padding:0;display:grid}
-.found li{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:16px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.found li{display:grid;grid-template-columns:5rem minmax(0,1fr);gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line)}
 .found li:first-child{padding-top:4px}
-.found .fn{font-family:var(--font-head);font-size:1.6rem;font-weight:800;color:var(--c-cap);font-variant-numeric:tabular-nums;line-height:1.1}
+.found .fn{font-family:var(--font-head);font-size:1.3rem;font-weight:800;color:var(--c-cap);font-variant-numeric:tabular-nums;line-height:1.1}
 .found .fn.bad{color:var(--c-nocap)}
-.found .why{display:block;margin-top:6px;color:var(--muted)}
+.found .why{display:block;margin-top:2px;color:var(--muted);font-size:.92em}
 .found .why b{color:var(--ink)}
 .found p{margin:0;max-width:none}
 @media (max-width:520px){.found li{grid-template-columns:minmax(0,1fr);gap:2px}}
@@ -257,11 +257,13 @@ footer{margin-top:20px;color:var(--muted);font-size:.8rem}
   <div class="block">
     <div class="head"><h2>What we found</h2></div>
     <ul class="found">
-      <li><span class="fn">2.21×</span><p><b>Stopping at 90% gives 2.2× more charge cycles before the battery wears out.</b> That's the battery's lifespan, not how long one charge lasts. It helped in all 12 speed and temperature combinations. 95% CI 2.04 to 2.38.<span class="why"><b>Why:</b> a battery is under the most strain when it's nearly full, so skipping the last 10% avoids the most damaging part of each charge.</span></p></li>
-      <li><span class="fn">3.82×</span><p><b>Slow charging makes the battery last about 4× as many charge cycles as fast charging.</b> 95% CI 3.48 to 4.19. If you do fast-charge, the cap helps most: 2.70× more cycles.<span class="why"><b>Why:</b> fast charging pushes lithium in faster than the battery can absorb it, so some builds up on the surface (lithium plating) and permanently damages it.</span></p></li>
-      <li><span class="fn bad">0.13×</span><p><b>Fast charging in the cold is the worst thing you can do.</b> At 0°C (freezing), a fast-charged battery wears out after only 13% as many charge cycles as a slow-charged one (95% CI 0.11 to 0.15). At 40°C it still gets 69% as many.<span class="why"><b>Why:</b> lithium moves slower in the cold, so the plating damage from fast charging gets much worse.</span></p></li>
-      <li><span class="fn">52%</span><p><b>Temperature has the biggest effect on how many charge cycles a battery lasts.</b> Some batteries wore out after about 40 cycles, others after over 2,700. Of what made them last longer or shorter, temperature explains about half, charging speed a quarter and the cap 13%. Room temperature (25°C) is best.<span class="why"><b>Why:</b> cold slows the lithium so it plates, and heat speeds up the chemical reactions that wear the battery out.</span></p></li>
-      <li><span class="fn">$38</span><p><b>Saved per phone per year</b> if you fast-charge daily. The battery wears out after 2.5 years instead of 1.3, so wear costs $39 a year instead of $78. 95% CI $22 to $55.<span class="why"><b>Why:</b> more cycles per battery means you replace it about half as often ($99 each).</span></p></li>
+      <li><span class="fn">2.21×</span><p><b>Stopping at 90% gives 2.2× more charge cycles before the battery wears out.</b> That's the battery's lifespan, not how long one charge lasts. True in all 12 speed and temperature conditions (95% CI 2.04 to 2.38).<span class="why"><b>Why:</b> a nearly full battery is under the most strain, so skipping the last 10% avoids the worst damage.</span></p></li>
+      <li><span class="fn">3.82×</span><p><b>Slow charging gives about 4× as many charge cycles as fast charging</b> (95% CI 3.48 to 4.19). If you do fast-charge, the cap helps most: 2.70× more cycles.<span class="why"><b>Why:</b> fast charging pushes lithium in faster than the battery can absorb it, so it builds up on the surface (lithium plating) and causes permanent damage.</span></p></li>
+      <li><span class="fn bad">0.13×</span><p><b>Fast charging in the cold is the worst thing you can do.</b> At 0°C (freezing), a fast-charged battery gets only 13% as many cycles as a slow-charged one (95% CI 0.11 to 0.15). At 40°C it still gets 69%.<span class="why"><b>Why:</b> lithium moves slower in the cold, so plating from fast charging gets much worse.</span></p></li>
+      <li><span class="fn">52%</span><p><b>Temperature has the biggest effect on how many charge cycles a battery lasts.</b> Some batteries wore out after about 40 cycles, others after 2,700+. Temperature explains about half of that difference, charging speed a quarter and the cap 13%.<span class="why"><b>Why:</b> cold causes plating, and heat speeds up the reactions that wear the battery out. Room temperature (25°C) is best.</span></p></li>
+      <li><span class="fn">$38</span><p><b>Saved per phone per year</b> by turning on the cap if you fast-charge daily: battery wear costs $39 a year instead of $78 (95% CI $22 to $55).<span class="why"><b>Why:</b> the battery lasts 2.5 years instead of 1.3, so you replace it ($99) about half as often.</span></p></li>
+      <li><span class="fn">Best</span><p><b>Slow charging (~3 h) at 25°C, stopping at 90%: at least 2,758 cycles.</b> These batteries were still going when testing stopped, so the real number is higher.</p></li>
+      <li><span class="fn bad">Worst</span><p><b>Fast charging (~36 min) at 0°C, charging to 100%: about 43 cycles.</b> Over 60× fewer than the best setup.</p></li>
     </ul>
   </div>
 
@@ -497,9 +499,9 @@ $('#diagTabs .btn:nth-child(2)').click();
 /* explorer with phones */
 function explorer(){const r=+$('#xRate').value,t=+$('#xTemp').value,a=cond(t,r,100),b=cond(t,r,90),g=D.gain.find(x=>x.temp==t&&x.rate==r),M=3200;
  const ph=(c,l,col)=>phoneSVG({label:l,color:col,val:lb(c)+nf(c.typical_life),frac:c.typical_life/M,ci:'95% CI '+nf(c.ci_low)+' to '+nf(c.ci_high)});
- $('#xOut').innerHTML=`<div>${ph(a,'No cap','var(--c-nocap)')}</div>
-  <div class="gain"><div class="eyebrow">Cap gain</div><div class="g">${g.ratio.toFixed(2)}×</div><div class="s">95% CI ${g.ci_low.toFixed(2)} to ${g.ci_high.toFixed(2)}<br>${pf(g.p_holm)}</div></div>
-  <div>${ph(b,'90% cap','var(--c-cap)')}</div>`}
+ $('#xOut').innerHTML=`<div>${ph(a,'Charge to 100%','var(--c-nocap)')}</div>
+  <div class="gain"><div class="eyebrow">Stopping at 90% gives</div><div class="g">${g.ratio.toFixed(2)}×</div><div class="s"><b>more charge cycles</b><br>95% CI ${g.ci_low.toFixed(2)} to ${g.ci_high.toFixed(2)}<br>${pf(g.p_holm)}</div></div>
+  <div>${ph(b,'Stop at 90%','var(--c-cap)')}</div>`}
 ['#xRate','#xTemp'].forEach(i=>$(i).addEventListener('change',explorer));
 
 /* forest */
