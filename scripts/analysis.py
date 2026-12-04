@@ -299,7 +299,7 @@ def figures(used, lives, summary, effects, cost):
     fig.suptitle("Measured capacity fade (dashed line = 80% end of life; x = test stopped by equipment error)")
     fig.tight_layout(); fig.savefig(FIGURES / "fade_all_conditions.png", dpi=150); plt.close(fig)
 
-    # Fade curves at 25 C only (main report figure)
+    # Fade curves at 25 C only (summary figure)
     fig, axes = plt.subplots(1, 3, figsize=(10, 3.2), sharey=True)
     for j, r in enumerate((1, 3, 5)):
         ax = axes[j]
@@ -405,7 +405,7 @@ def storage_figure(checks):
 
 
 def uncertainty_figures(u):
-    """Figures for the final paper: every value with its 95% range."""
+    """Figures showing every value with its 95% range."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

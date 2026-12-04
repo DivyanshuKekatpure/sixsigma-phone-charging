@@ -1,4 +1,4 @@
-"""Tests for scripts/uncertainty.py and the paper build.
+"""Tests for scripts/uncertainty.py.
 
 Small made-up designs where the right answer is known by hand, then checks on the
 real outputs (skipped if the analysis has not been run).
@@ -97,15 +97,6 @@ class RealOutputs(unittest.TestCase):
         cond = pd.read_csv(ROOT / "outputs" / "tables" / "condition_life_ci.csv")
         self.assertEqual(len(cond), 24)
         self.assertTrue(((cond.ci_low < cond.typical_life) & (cond.typical_life < cond.ci_high)).all())
-
-    def test_paper_builds_with_checks(self):
-        from scripts import paper
-        doc, nums = paper.number_blocks(paper.blocks)    # raises if a figure is misplaced or unmentioned
-        text = paper.all_text(doc)
-        self.assertNotIn("—", text)
-        self.assertNotIn("[[", text)
-        self.assertEqual(sum(v[0] == "Figure" for v in nums.values()), 11)
-
 
 if __name__ == "__main__":
     unittest.main()

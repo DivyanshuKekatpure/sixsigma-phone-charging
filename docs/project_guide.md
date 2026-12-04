@@ -1,6 +1,6 @@
 # Project guide: battery charging and degradation
 
-This guide explains the ideas behind the project and walks through it as a Six Sigma DMAIC project. The numbers live in the reports (`outputs/reports/`) and tables (`outputs/tables/`), which are generated from the data, so this guide describes rather than repeats them.
+This guide explains the ideas behind the project and walks through it as a Six Sigma DMAIC project. The numbers and tables live in (`outputs/tables/`), which are generated from the data, so this guide describes rather than repeats them.
 
 ## Key concepts
 
@@ -42,7 +42,7 @@ Two lessons follow. First, the lab cycled cells about 8 times a day, so they rea
 - **Capacity fade curves** for every cell (`outputs/figures/fade_all_conditions.png`).
 - **Battery life per cell**: when capacity crossed 80%, estimated with a straight line between the last check above 80% and the first check below it (`outputs/tables/cell_life.csv`).
 - **Interaction plot**: whether the effect of charge rate depends on temperature (`outputs/figures/interaction_rate_temp.png`). At 40°C, charge rate barely matters; in the cold, it matters a lot.
-- **Median of the 3 cells** per condition, and a direct cap-versus-no-cap comparison (`outputs/tables/cap_vs_no_cap.csv`, `outputs/figures/life_cap_vs_no_cap.png`). The final paper instead uses the **typical life** (geometric mean of the 3 cells) so it can attach a 95% confidence interval.
+- **Median of the 3 cells** per condition, and a direct cap-versus-no-cap comparison (`outputs/tables/cap_vs_no_cap.csv`, `outputs/figures/life_cap_vs_no_cap.png`). The uncertainty analysis also calculates **typical life** (the geometric mean of the 3 cells) with a 95% confidence interval.
 - **Uncertainty** (`scripts/uncertainty.py`): the spread between the 3 repeat cells of every condition is pooled into one shared standard error (on a log scale, where the spread is about the same in every condition). From it come 95% confidence intervals for every typical life, cap gain and cost, t-test p-values, and an analysis of variance of main effects and interactions (`outputs/tables/*_ci.csv`, `outputs/tables/anova.csv`). The analysis is repeated without the 6 cells that stopped on errors before reaching 80%; no conclusion changes.
 - **Main effects chart**: the overall influence of charge rate, charge limit and temperature (`outputs/figures/main_effects.png`).
 - **Fishbone diagram** of possible causes, including the ones held fixed or not tested (`outputs/figures/fishbone.png`).
