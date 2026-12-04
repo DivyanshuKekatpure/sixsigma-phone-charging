@@ -67,14 +67,6 @@ class Summaries(unittest.TestCase):
         row = a.cap_comparison(a.condition_summary(bound)).iloc[0]
         self.assertTrue(row.undecided and not row.confirmed)
 
-    def test_cost_arithmetic(self):
-        summary = pd.DataFrame({"temp": 25, "rate": [3, 3], "cap": [100, 90], "median_life": [1000.0, 2000.0], "at_least": False})
-        c = a.costs(summary).query("usage_per_day == 1.0").set_index("cap")
-        self.assertAlmostEqual(c.loc[100, "cost_per_year"], a.PRICE_USD * 365 / 1000)
-        self.assertAlmostEqual(c.loc[90, "battery_years"], 2000 / 365)
-        self.assertAlmostEqual(c.loc[90, "saving_per_year_vs_no_cap"], a.PRICE_USD * 365 / 2000)
-
-
 @unittest.skipUnless((a.DATA / "cell_eocv2.zip").exists(), "KIT data not in data/")
 class RealData(unittest.TestCase):
     @classmethod

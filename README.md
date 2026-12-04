@@ -36,10 +36,9 @@ This checks the download against its checksums, rebuilds every table and figure,
 
 | Path | Contents |
 |---|---|
-| `scripts/analysis.py` | Reads the KIT data, finds each cell's life, builds tables and figures |
-| `scripts/uncertainty.py` | Pooled standard error, 95% confidence intervals, t-tests, ANOVA, sensitivity check and cost ranges |
+| `scripts/analysis.py` | Reads the KIT data, finds each cell's life, calculates uncertainty, and builds tables and figures |
 | `scripts/diagrams.py` | Project charter, Voice of the Customer tree, SIPOC, process map and study-design figures |
 | `tests/test_analysis.py` | Checks the life, comparison and cost logic on small known examples, and checks the real data (72 cells, 3 per condition, 859 check-ups) |
-| `outputs/tables/` | `cell_life.csv` (every cell), `condition_life.csv` (median of 3 cells), `cap_vs_no_cap.csv`, `main_effects.csv`, `cost_per_year.csv`, `storage_aging.csv` (capacity lost by unused cells over time), `capacity_checkups.csv` (every measurement used), `dropped_checkups.csv` (left out, with reason) |
-| `outputs/figures/` | Capacity fade curves, cap vs no-cap chart, main effects, interaction plot, fishbone diagram, cost chart, storage-only aging |
+| `outputs/tables/` | Cell lives, condition summaries, confidence intervals, factorial effects, ANOVA, costs, storage aging, and data-quality exclusions |
+| `outputs/figures/` | Capacity fade, condition life with confidence intervals, factorial effects, interactions, costs, project diagrams, and storage aging |
 | `outputs/results.json` | Headline summary values from the analysis |

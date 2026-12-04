@@ -1,6 +1,6 @@
 """Draw the two poster/app figures with plotnine (ggplot for Python).
 
-Reads the result tables made by scripts/uncertainty.py and writes:
+Reads the uncertainty tables made by scripts/analysis.py and writes:
   outputs/figures/poster_cap_gain.png       life ratio with 90% cap, per condition, 95% CI
   outputs/figures/poster_life_by_rate.png   typical cycles to 80% by charge rate and temperature, 95% CI
 

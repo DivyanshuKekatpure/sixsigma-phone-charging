@@ -9,6 +9,7 @@ Run:  .venv/bin/python -m scripts.analysis
 import csv
 import hashlib
 import io
+import itertools
 import json
 import math
 import re
@@ -19,6 +20,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from openpyxl import load_workbook
+from scipy import stats
 
 ROOT = Path(__file__).resolve().parents[1]
 BAG = ROOT / "data"
@@ -39,6 +41,9 @@ CELL_FILE = re.compile(r"_P(\d{3})_(\d)_S(\d{2})_C(\d{2})\.csv$")
 RATE_LABEL = {1: "slow (1/3C)", 3: "medium (1C)", 5: "fast (5/3C)"}
 RATE_SHORT = {1: "slow", 3: "medium", 5: "fast"}
 CAP_LABEL = {90: "90% cap", 100: "100% (no cap)"}
+FACTORS = ("temp", "rate", "cap")
+DESIGN = {"temp": (0, 10, 25, 40), "rate": (1, 3, 5), "cap": (90, 100)}
+CONFIDENCE = 0.95
 
 
 # ---------------------------------------------------------------- 1. load
@@ -238,7 +243,6 @@ def storage_ci(per_cell, days=365):
 
     Unlike cycle life, the spread here differs a lot between conditions (cells stored full
     vary far more), so one pooled spread would understate it; each condition uses its own."""
-    from scipy import stats
     d = per_cell[per_cell.days == days]
     m = d.groupby(["temp", "storage_charge"]).capacity_lost_pct.agg(["mean", "std", "size"]).reset_index()
     half = stats.t.ppf(.975, m["size"] - 1) * m["std"] / np.sqrt(m["size"])
@@ -246,32 +250,220 @@ def storage_ci(per_cell, days=365):
     return m
 
 
-def main_effects(lives):
+# ---------------------------------------------------------------- 3. uncertainty
+def confidence_t(df):
+    return stats.t.ppf(0.5 + CONFIDENCE / 2, df)
+
+
+def condition_stats(lives, drop=None):
+    """Per condition: number of cells, mean and spread of log(cycles)."""
+    d = lives[~drop] if drop is not None else lives
+    d = d.assign(y=np.log(d.life_cycles))
+    grouped = d.groupby(list(FACTORS))
+    out = grouped.agg(n=("y", "size"), ybar=("y", "mean"), sd=("y", "std"),
+                      censored=("reached_80", lambda x: int((~x).sum()))).reset_index()
+    out["sd"] = out.sd.fillna(0.0)
+    return out
+
+
+def pooled_sd(cond):
+    """One shared log-scale standard deviation from repeats in every condition."""
+    df = int((cond.n - 1).sum())
+    return float(np.sqrt(((cond.n - 1) * cond.sd ** 2).sum() / df)), df
+
+
+def with_ci(cond, pooled_spread, df):
+    """Geometric mean of each condition with its confidence interval."""
+    se = pooled_spread / np.sqrt(cond.n)
+    critical = confidence_t(df)
+    return cond.assign(typical_life=np.exp(cond.ybar),
+                       ci_low=np.exp(cond.ybar - critical * se),
+                       ci_high=np.exp(cond.ybar + critical * se), se_log=se)
+
+
+def contrast(cond, weights, pooled_spread, df):
+    """Estimate a contrast of mean log life as a ratio, CI and two-sided p-value."""
+    indexed = cond.set_index(list(FACTORS))
+    keys = [key for key in weights if key in indexed.index]
+    if len(keys) != len(weights):
+        return None
+    weight = np.array([weights[key] for key in keys])
+    estimate = float((weight * indexed.loc[keys, "ybar"].to_numpy()).sum())
+    se = float(pooled_spread * np.sqrt((weight ** 2 / indexed.loc[keys, "n"].to_numpy()).sum()))
+    critical = confidence_t(df)
+    t_stat = estimate / se
+    return dict(ratio=np.exp(estimate), ci_low=np.exp(estimate - critical * se),
+                ci_high=np.exp(estimate + critical * se), t=t_stat, df=df,
+                p=float(2 * stats.t.sf(abs(t_stat), df)))
+
+
+def average_weights(level, minus):
+    """Weights for average conditions matching `level` minus those matching `minus`."""
+    grid = list(itertools.product(*(DESIGN[factor] for factor in FACTORS)))
+    weights = {}
+    for selection, sign in ((level, 1), (minus, -1)):
+        keys = [key for key in grid
+                if all(dict(zip(FACTORS, key))[factor] == value for factor, value in selection.items())]
+        for key in keys:
+            weights[key] = weights.get(key, 0) + sign / len(keys)
+    return weights
+
+
+def holm(p_values):
+    """Holm-adjusted p-values for a family of tests."""
+    p_values = np.asarray(p_values, float)
+    order = np.argsort(p_values)
+    adjusted = np.empty(len(p_values))
+    running = 0.0
+    for rank, index in enumerate(order):
+        running = max(running, (len(p_values) - rank) * p_values[index])
+        adjusted[index] = min(1.0, running)
+    return adjusted
+
+
+def cap_pairs(cond, pooled_spread, df):
+    """Compare the 90% cap with no cap at every charge rate and temperature."""
     out = []
-    for factor in ("rate", "cap", "temp"):
-        for level, g in lives.groupby(factor):
-            out.append(dict(factor=factor, level=level, cells=len(g), median_life=g.life_cycles.median(),
-                            cells_not_reached_80=int((~g.reached_80).sum())))
+    for temp in sorted(cond.temp.unique()):
+        for rate in sorted(cond.rate.unique()):
+            result = contrast(cond, {(temp, rate, 90): 1, (temp, rate, 100): -1}, pooled_spread, df)
+            if result:
+                out.append(dict(temp=temp, rate=rate, **result))
+    out = pd.DataFrame(out)
+    out["p_holm"] = holm(out.p)
+    return out
+
+
+def factorial_effects(cond, pooled_spread, df):
+    """Main effects and interactions as life ratios with confidence intervals."""
+    rows = []
+
+    def add(question, term, label, weights):
+        result = contrast(cond, weights, pooled_spread, df)
+        if result:
+            rows.append(dict(question=question, term=term, comparison=label, **result))
+
+    add("Q1a", "cap", "90% cap vs no cap (all conditions)", average_weights({"cap": 90}, {"cap": 100}))
+    for rate, name in ((1, "slow"), (3, "medium"), (5, "fast")):
+        add("Q1b", "cap x rate", f"90% cap vs no cap, {name} charging",
+            average_weights({"cap": 90, "rate": rate}, {"cap": 100, "rate": rate}))
+    for temp in (0, 10, 25, 40):
+        add("Q1b", "cap x temp", f"90% cap vs no cap, {temp}°C",
+            average_weights({"cap": 90, "temp": temp}, {"cap": 100, "temp": temp}))
+    add("Q2a", "rate", "medium vs slow charging", average_weights({"rate": 3}, {"rate": 1}))
+    add("Q2a", "rate", "fast vs slow charging", average_weights({"rate": 5}, {"rate": 1}))
+    for temp in (0, 10, 25, 40):
+        add("Q2b", "rate x temp", f"fast vs slow charging, {temp}°C",
+            average_weights({"rate": 5, "temp": temp}, {"rate": 1, "temp": temp}))
+    for temp in (0, 10, 40):
+        add("Q3a", "temp", f"{temp}°C vs 25°C", average_weights({"temp": temp}, {"temp": 25}))
+    return pd.DataFrame(rows)
+
+
+def level_means(cond, pooled_spread, df):
+    """Geometric mean life at each factor level, averaged over other factors."""
+    out = []
+    critical = confidence_t(df)
+    for factor in FACTORS:
+        for level, group in cond.groupby(factor):
+            estimate = group.ybar.mean()
+            se = pooled_spread * np.sqrt((1 / group.n).sum()) / len(group)
+            out.append(dict(factor=factor, level=level, typical_life=np.exp(estimate),
+                            ci_low=np.exp(estimate - critical * se),
+                            ci_high=np.exp(estimate + critical * se)))
     return pd.DataFrame(out)
 
 
-def costs(summary, temp=25):
-    """Yearly cost of battery wear = price x (cycles used per year / cycles the battery lasts)."""
-    s = summary[summary.temp == temp]
+def factorial_anova(lives):
+    """Balanced full-factorial analysis of variance on log(cycles)."""
+    data = lives.assign(y=np.log(lives.life_cycles))
+    assert data.groupby(list(FACTORS)).size().nunique() == 1, "needs the balanced design"
+    grand = data.y.mean()
+
+    def ss_table(columns):
+        marginal = data.groupby(list(columns)).y.agg(["mean", "size"])
+        return float((marginal["size"] * (marginal["mean"] - grand) ** 2).sum())
+
+    terms = [("cap",), ("rate",), ("temp",), ("rate", "cap"),
+             ("temp", "cap"), ("temp", "rate"), ("temp", "rate", "cap")]
+    sums = {}
+    for term in terms:
+        lower = [existing for existing in sums if set(existing) < set(term)]
+        sums[term] = ss_table(term) - sum(sums[existing] for existing in lower)
+    levels = {factor: data[factor].nunique() for factor in FACTORS}
+    cell_mean = data.groupby(list(FACTORS)).y.transform("mean")
+    residual_ss = float(((data.y - cell_mean) ** 2).sum())
+    residual_df = len(data) - data.groupby(list(FACTORS)).ngroups
+    total_ss = float(((data.y - grand) ** 2).sum())
+    names = {"cap": "Charge limit (cap)", "rate": "Charge rate", "temp": "Temperature"}
+    rows = []
+    for term in terms:
+        term_df = int(np.prod([levels[factor] - 1 for factor in term]))
+        f_value = (sums[term] / term_df) / (residual_ss / residual_df)
+        rows.append(dict(term=" x ".join(names[factor] for factor in term), df=term_df,
+                         sum_sq=sums[term], F=f_value,
+                         p=float(stats.f.sf(f_value, term_df, residual_df)),
+                         share_of_variation=sums[term] / total_ss))
+    rows.append(dict(term="Cell-to-cell (residual)", df=residual_df, sum_sq=residual_ss,
+                     F=np.nan, p=np.nan, share_of_variation=residual_ss / total_ss))
+    out = pd.DataFrame(rows)
+    assert np.isclose(out.sum_sq.sum(), total_ss)
+    return out
+
+
+def cost_ci(cond_ci, df, price, usage, temp=25):
+    """Yearly wear cost and savings with confidence intervals propagated from life."""
+    conditions = cond_ci[cond_ci.temp == temp].set_index(["rate", "cap"])
+    critical = confidence_t(df)
     out = []
-    for u in USAGE_PER_DAY:
-        for row in s.itertuples():
-            years = row.median_life / (u * 365)
-            out.append(dict(usage_per_day=u, rate=row.rate, cap=row.cap, life_cycles=row.median_life,
-                            at_least=row.at_least, battery_years=years, cost_per_year=PRICE_USD / years))
-    df = pd.DataFrame(out)
-    base = df.set_index(["usage_per_day", "rate", "cap"]).cost_per_year
-    df["saving_per_year_vs_no_cap"] = [base[(u, r, 100)] - c for u, r, c in zip(df.usage_per_day, df.rate, df.cost_per_year)]
-    return df
+    for daily_usage in usage:
+        annual_price_cycles = price * 365 * daily_usage
+        for rate in sorted(conditions.index.get_level_values(0).unique()):
+            no_cap, capped = conditions.loc[(rate, 100)], conditions.loc[(rate, 90)]
+            cost_no_cap = annual_price_cycles / no_cap.typical_life
+            cost_capped = annual_price_cycles / capped.typical_life
+            saving_se = np.sqrt((cost_no_cap * no_cap.se_log) ** 2 +
+                                (cost_capped * capped.se_log) ** 2)
+            for cap, row, cost in ((100, no_cap, cost_no_cap), (90, capped, cost_capped)):
+                out.append(dict(
+                    usage_per_day=daily_usage, rate=rate, cap=cap, life=row.typical_life,
+                    life_low=row.ci_low, life_high=row.ci_high, lower_bound=bool(row.censored),
+                    years=row.typical_life / (365 * daily_usage),
+                    years_low=row.ci_low / (365 * daily_usage),
+                    years_high=row.ci_high / (365 * daily_usage), cost=cost,
+                    cost_low=annual_price_cycles / row.ci_high,
+                    cost_high=annual_price_cycles / row.ci_low,
+                    saving=cost_no_cap - cost_capped if cap == 90 else np.nan,
+                    saving_low=cost_no_cap - cost_capped - critical * saving_se if cap == 90 else np.nan,
+                    saving_high=cost_no_cap - cost_capped + critical * saving_se if cap == 90 else np.nan))
+    return pd.DataFrame(out)
 
 
-# ---------------------------------------------------------------- 3. figures
-def figures(used, lives, summary, effects, cost):
+def sensitivity(lives):
+    """Repeat comparisons without cells stopped by error before reaching 80%."""
+    cond = condition_stats(lives, drop=(~lives.reached_80) & lives.stopped_by_error)
+    pooled_spread, df = pooled_sd(cond)
+    return pooled_spread, df, cap_pairs(cond, pooled_spread, df), factorial_effects(cond, pooled_spread, df)
+
+
+def uncertainty_analysis(lives, price, usage):
+    """Build all log-scale uncertainty tables for life, effects and costs."""
+    cond = condition_stats(lives)
+    pooled_spread, df = pooled_sd(cond)
+    cond_ci = with_ci(cond, pooled_spread, df)
+    out = dict(cond=cond_ci, s=pooled_spread, df=df,
+               pairs=cap_pairs(cond, pooled_spread, df),
+               effects=factorial_effects(cond, pooled_spread, df),
+               levels=level_means(cond, pooled_spread, df), anova=factorial_anova(lives),
+               cost=cost_ci(cond_ci, df, price, usage))
+    sensitivity_spread, sensitivity_df, sensitivity_pairs, sensitivity_effects = sensitivity(lives)
+    out.update(sens_s=sensitivity_spread, sens_df=sensitivity_df,
+               sens_pairs=sensitivity_pairs, sens_effects=sensitivity_effects)
+    return out
+
+
+# ---------------------------------------------------------------- 4. figures
+def figures(used, condition_ci):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -312,59 +504,23 @@ def figures(used, lives, summary, effects, cost):
     axes[0].set_ylabel("Capacity left (%)"); axes[0].legend(frameon=False)
     fig.tight_layout(); fig.savefig(FIGURES / "fade_25C.png", dpi=150); plt.close(fig)
 
-    # Cycles to 80%: cap vs no cap, each dot a cell
+    # Cycles to 80%: typical condition life with 95% confidence intervals.
     fig, axes = plt.subplots(1, 4, figsize=(11, 3.4), sharey=False)
-    for i, t in enumerate(sorted(lives.temp.unique())):
+    for i, t in enumerate(sorted(condition_ci.temp.unique())):
         ax = axes[i]
         for k, r in enumerate((1, 3, 5)):
             for c, dx in ((100, -.15), (90, .15)):
-                g = lives[(lives.temp == t) & (lives.rate == r) & (lives.cap == c)]
-                m = summary[(summary.temp == t) & (summary.rate == r) & (summary.cap == c)].median_life.iloc[0]
-                ax.bar(k + dx, m, width=.3, color=col[c], alpha=.35, label=CAP_LABEL[c] if (i, k) == (0, 0) else None)
-                ax.scatter(np.full(len(g), k + dx), g.life_cycles, s=12, color=col[c],
-                           marker=None, facecolors=[col[c] if x else "white" for x in g.reached_80], edgecolors=col[c], zorder=3)
+                row = condition_ci[(condition_ci.temp == t) & (condition_ci.rate == r)
+                                   & (condition_ci.cap == c)].iloc[0]
+                life = row.typical_life
+                ax.bar(k + dx, life, width=.3, color=col[c], alpha=.45,
+                       yerr=[[life - row.ci_low], [row.ci_high - life]], capsize=3,
+                       ecolor=col[c], label=CAP_LABEL[c] if (i, k) == (0, 0) else None)
         ax.set_xticks([0, 1, 2], ["slow", "medium", "fast"]); ax.set_title(f"{t}°C"); ax.set_xlabel("Charge rate")
+        ax.set_ylim(bottom=0)
     axes[0].set_ylabel("Cycles until 80% capacity"); axes[0].legend(frameon=False, fontsize=8)
-    fig.suptitle("Battery life by condition (bar = median of 3 cells; dot = one cell; hollow dot = never reached 80%, life is at least this)")
+    fig.suptitle("Battery life by condition (bar = typical life; whisker = 95% confidence interval)")
     fig.tight_layout(); fig.savefig(FIGURES / "life_cap_vs_no_cap.png", dpi=150); plt.close(fig)
-
-    # Main effects
-    fig, axes = plt.subplots(1, 3, figsize=(9, 3), sharey=True)
-    names = {"rate": ("Charge rate", lambda v: RATE_SHORT[v]),
-             "cap": ("Charge limit", lambda v: f"{v}%"), "temp": ("Temperature", lambda v: f"{v}°C")}
-    for ax, f in zip(axes, ("rate", "cap", "temp")):
-        e = effects[effects.factor == f]
-        ax.plot(range(len(e)), e.median_life, "-o", color="#333")
-        ax.set_xticks(range(len(e)), [names[f][1](v) for v in e.level]); ax.set_title(names[f][0])
-    axes[0].set_ylabel("Median cycles until 80%")
-    fig.suptitle("Main effects: median battery life of all cells at each level")
-    fig.tight_layout(); fig.savefig(FIGURES / "main_effects.png", dpi=150); plt.close(fig)
-
-    # Interaction: does the charge-rate effect depend on temperature?
-    fig, axes = plt.subplots(1, 2, figsize=(9, 3.3), sharey=True)
-    tcol = {0: "#2c7bb6", 10: "#abd9e9", 25: "#fdae61", 40: "#d7191c"}
-    for ax, c in zip(axes, (100, 90)):
-        for t in sorted(summary.temp.unique()):
-            g = summary[(summary.temp == t) & (summary.cap == c)].sort_values("rate")
-            ax.plot(range(len(g)), g.median_life, "-o", color=tcol[t], label=f"{t}°C")
-        ax.set_xticks([0, 1, 2], ["slow", "medium", "fast"]); ax.set_xlabel("Charge rate"); ax.set_title(CAP_LABEL[c])
-    axes[0].set_ylabel("Median cycles until 80%"); axes[0].legend(frameon=False, title="Temperature", loc="upper right")
-    fig.suptitle("Interaction: the effect of charge rate depends on temperature")
-    fig.tight_layout(); fig.savefig(FIGURES / "interaction_rate_temp.png", dpi=150); plt.close(fig)
-
-    # Yearly battery cost at 25 C, 1 cycle/day
-    c1 = cost[cost.usage_per_day == 1.0]
-    fig, ax = plt.subplots(figsize=(6, 3.2))
-    for k, r in enumerate((1, 3, 5)):
-        for c, dx in ((100, -.18), (90, .18)):
-            row = c1[(c1.rate == r) & (c1.cap == c)].iloc[0]
-            v = row.cost_per_year
-            ax.bar(k + dx, v, width=.34, color=col[c], label=CAP_LABEL[c] if k == 0 else None)
-            ax.text(k + dx, v, ("≤" if row.at_least else "") + f"${v:.0f}", ha="center", va="bottom", fontsize=8)
-    ax.set_xticks([0, 1, 2], [RATE_LABEL[r] for r in (1, 3, 5)])
-    ax.set_ylabel("Battery wear cost per year (USD)"); ax.legend(frameon=False)
-    ax.set_title(f"25°C, one full charge per day, ${PRICE_USD:.0f} replacement")
-    fig.tight_layout(); fig.savefig(FIGURES / "cost_per_year_25C.png", dpi=150); plt.close(fig)
 
     # Fishbone (cause-and-effect) diagram for the Analyze phase
     fig, ax = plt.subplots(figsize=(10, 4.2)); ax.axis("off")
@@ -483,7 +639,7 @@ def uncertainty_figures(u):
     fig.tight_layout(); fig.savefig(FIGURES / "cost_ci.png", dpi=150); plt.close(fig)
 
 
-# ---------------------------------------------------------------- 4. run
+# ---------------------------------------------------------------- 5. run
 def main():
     verify_download()
     study, checks, used = prepare()
@@ -494,9 +650,8 @@ def main():
     compare70 = cap_comparison(condition_summary(cell_lives(study, used, CHECK_THRESHOLD)))
     compare = compare.merge(compare70[["temp", "rate", "times_longer", "life_90_at_least", "life_100_at_least", "clear", "confirmed", "undecided"]]
                             .rename(columns=lambda c: c if c in ("temp", "rate") else c + "_70"), on=["temp", "rate"])
-    effects = main_effects(lives)
-    cost = costs(summary)
     storage_checks, storage, storage_cells = storage_aging()
+    u = uncertainty_analysis(lives, PRICE_USD, USAGE_PER_DAY)
 
     TABLES.mkdir(parents=True, exist_ok=True)
     used.to_csv(TABLES / "capacity_checkups.csv", index=False)
@@ -504,15 +659,11 @@ def main():
     lives.to_csv(TABLES / "cell_life.csv", index=False)
     summary.to_csv(TABLES / "condition_life.csv", index=False)
     compare.to_csv(TABLES / "cap_vs_no_cap.csv", index=False)
-    effects.to_csv(TABLES / "main_effects.csv", index=False)
-    cost.to_csv(TABLES / "cost_per_year.csv", index=False)
     storage.to_csv(TABLES / "storage_aging.csv", index=False)
-    figures(used, lives, summary, effects, cost)
+    figures(used, u["cond"])
     storage_figure(storage_checks)
 
-    # How much each number could wobble, and which differences are real (see scripts/uncertainty.py)
-    from scripts import uncertainty
-    u = uncertainty.run(lives, PRICE_USD, USAGE_PER_DAY)
+    # How much each number could wobble, and which differences are real.
     u["cond"].to_csv(TABLES / "condition_life_ci.csv", index=False)
     u["pairs"].to_csv(TABLES / "cap_gain_ci.csv", index=False)
     u["effects"].to_csv(TABLES / "effects_ci.csv", index=False)
