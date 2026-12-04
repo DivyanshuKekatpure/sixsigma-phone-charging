@@ -500,7 +500,7 @@ $('#diagTabs .btn:nth-child(2)').click();
 function explorer(){const r=+$('#xRate').value,t=+$('#xTemp').value,a=cond(t,r,100),b=cond(t,r,90),g=D.gain.find(x=>x.temp==t&&x.rate==r),M=3200;
  const ph=(c,l,col)=>phoneSVG({label:l,color:col,val:lb(c)+nf(c.typical_life),frac:c.typical_life/M,ci:'95% CI '+nf(c.ci_low)+' to '+nf(c.ci_high)});
  $('#xOut').innerHTML=`<div>${ph(a,'Charge to 100%','var(--c-nocap)')}</div>
-  <div class="gain"><div class="eyebrow">Stopping at 90% gives</div><div class="g">${g.ratio.toFixed(2)}×</div><div class="s"><b>more charge cycles</b><br>95% CI ${g.ci_low.toFixed(2)} to ${g.ci_high.toFixed(2)}<br>${pf(g.p_holm)}</div></div>
+  <div class="gain"><div class="eyebrow">Stopping at 90% gives${a.censored?' up to':b.censored?' at least':''}</div><div class="g">+${nf(b.typical_life-a.typical_life)}</div><div class="s"><b>more charge cycles</b><br>${g.ratio.toFixed(2)}× as many (95% CI ${g.ci_low.toFixed(2)} to ${g.ci_high.toFixed(2)})<br>${pf(g.p_holm)}</div></div>
   <div>${ph(b,'Stop at 90%','var(--c-cap)')}</div>`}
 ['#xRate','#xTemp'].forEach(i=>$(i).addEventListener('change',explorer));
 
