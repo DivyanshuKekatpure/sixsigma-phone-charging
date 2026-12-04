@@ -46,6 +46,9 @@ button,select,input{font:inherit;color:inherit}
 .hero .team{color:var(--hero-mut);font-size:.82rem;margin-top:18px}
 .hero .eyebrow{color:var(--hero-mut)}
 .theme{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 14px);background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:5px 12px;cursor:pointer;font-size:.8rem}
+.hbars{display:grid;gap:10px;margin:20px 0 4px;max-width:460px}
+.hbar{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:10px;font-size:.9rem;color:var(--hero-mut)}
+.hbar i{display:block;height:30px;border-radius:6px;color:#fff;font-style:normal;font-weight:700;font-size:.9rem;padding-left:12px;line-height:30px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .heroart svg{width:100%;max-width:430px;margin:0 auto;display:block}
 
 /* kpis */
@@ -140,6 +143,10 @@ footer{margin-top:20px;color:var(--muted);font-size:.8rem}
       <div class="eyebrow">SYSEN 5300 · Six Sigma project · Smartphone batteries</div>
       <h1 style="margin-top:10px">Capping charge at 90% gave <em>2.2× more</em> battery cycles</h1>
       <p class="sub">72 lab-tested lithium-ion cells · 24 charging conditions</p>
+      <div class="hbars" aria-label="Typical cycles until the battery is worn out">
+        <div class="hbar"><span>Charge to 100%</span><i style="width:45.3%;background:var(--c-nocap)">396 cycles</i></div>
+        <div class="hbar"><span>Stop at 90%</span><i style="width:100%;background:var(--c-cap)">875 cycles</i></div>
+      </div>
       <div class="team">Daniel Distor · Jonathan Ma · Duc Bui · Divyanshu Kekatpure</div>
     </div>
     <div><div class="heroart" id="heroArt"></div><p class="sub" style="font-size:.8rem;opacity:.75;text-align:center;margin:4px 0 0">Typical cycles to 80% capacity, averaged over all 12 conditions</p></div>
@@ -217,6 +224,12 @@ footer{margin-top:20px;color:var(--muted);font-size:.8rem}
     <div class="card"><div class="eyebrow">Model</div><p style="margin-top:6px"><b>ANOVA on log life</b>, all interactions, 48 residual df</p></div>
     <div class="card"><div class="eyebrow">Effects</div><p style="margin-top:6px"><b>Life ratios</b> with 95% t-intervals, Holm-adjusted p-values</p></div>
     <div class="card"><div class="eyebrow">Cost</div><p style="margin-top:6px"><b>Price × 365 × cycles per day ÷ life</b></p></div>
+  </div>
+  <div class="block">
+    <div class="head"><h2>The model: 3-way ANOVA on log life (72 cells, 48 residual df)</h2><p class="mut">log(cycles to 80%) ~ charge limit × charge rate × temperature. Every main effect and interaction is significant; temperature explains the most variation.</p></div>
+    <div class="card scroll"><table>
+      <thead><tr><th>Term</th><th class="num">df</th><th class="num">Sum of sq.</th><th class="num">F</th><th class="num">p</th><th class="num">Share</th></tr></thead>
+      <tbody><tr><td>Charge limit</td><td class="num">1</td><td class="num">11.29</td><td class="num">431.7</td><td class="num">&lt; 0.001</td><td class="num">13.0%</td></tr><tr><td>Charge rate</td><td class="num">2</td><td class="num">21.81</td><td class="num">417.1</td><td class="num">&lt; 0.001</td><td class="num">25.1%</td></tr><tr><td>Temperature</td><td class="num">3</td><td class="num">45.13</td><td class="num">575.5</td><td class="num">&lt; 0.001</td><td class="num">51.9%</td></tr><tr><td>Charge rate × Charge limit</td><td class="num">2</td><td class="num">0.53</td><td class="num">10.2</td><td class="num">&lt; 0.001</td><td class="num">0.6%</td></tr><tr><td>Temperature × Charge limit</td><td class="num">3</td><td class="num">0.59</td><td class="num">7.6</td><td class="num">&lt; 0.001</td><td class="num">0.7%</td></tr><tr><td>Temperature × Charge rate</td><td class="num">6</td><td class="num">5.43</td><td class="num">34.6</td><td class="num">&lt; 0.001</td><td class="num">6.2%</td></tr><tr><td>Temperature × Charge rate × Charge limit</td><td class="num">6</td><td class="num">1.00</td><td class="num">6.4</td><td class="num">&lt; 0.001</td><td class="num">1.2%</td></tr><tr><td>Cell-to-cell (residual)</td><td class="num">48</td><td class="num">1.25</td><td class="num"></td><td class="num"></td><td class="num">1.4%</td></tr></tbody></table></div>
   </div>
   <div class="block">
     <div class="head"><h2>5 Six Sigma tools that framed the problem</h2></div>
